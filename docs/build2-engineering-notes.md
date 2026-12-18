@@ -21,8 +21,8 @@ container prerequisites.
 
 ## Compiler
 
-Build 2 pins the AOSP Android Clang r487747c prebuilt at Gitiles commit
-7f6f4813c24b01a7aed17c909c279db627afc70b. This is the Clang 17.0.0 / r487747
+Build 2 pins the AOSP Android Clang r487747 prebuilt at Gitiles commit
+8dc118862d85fa5a889fbd777fdcb53e89251776. This is the Clang 17.0.0 / r487747
 toolchain family recorded in the saved known-working kernel. The build records
 clang --version. Compiler matching improves reproducibility but does not prove
 ABI or boot compatibility.
