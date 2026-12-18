@@ -4,7 +4,7 @@ Status: offline source/research review only. No device was accessed and no boot 
 
 ## Executive decision
 
-**microSD as the Alpine root filesystem is technically promising. A proven automatic SD-insertion dual-boot mechanism for the Realme Pad does not yet exist.**
+**microSD as the Linux root filesystem is technically promising. Debian ARM64 and Alpine ARM64 remain separate rootfs experiments; neither has been selected. A proven automatic SD-insertion dual-boot mechanism for the Realme Pad does not yet exist.**
 
 The closest demonstrated MT6768-family reference is https://github.com/hataketsu/mt6768-mainline-notes. It documents Debian 13 on a Xiaomi Redmi 9 using MediaTek LK, a second-stage U-Boot payload and mainline Linux 6.18. Linux, not U-Boot, discovers and mounts the microSD root filesystem. This is useful proof of a related architecture, not a drop-in solution for the Realme Pad.
 
@@ -39,7 +39,7 @@ Do not substitute the older Build 2 ArrowOS kernel as the current baseline.
 | Running kernel sees the microSD card | Needs live device evidence |
 | LK can load a custom Linux/U-Boot image on this tablet | Not proven |
 | LK or U-Boot can directly read the SD card | Not proven; do not assume |
-| Linux can mount Alpine rootfs from microSD | Plausible, not tested |
+| Linux can mount a Debian or selected Linux rootfs from microSD | Plausible, not tested |
 | Card removal automatically selects Android | Not proven |
 | Failed Alpine boot automatically falls back to Android | Not proven |
 | Safe non-persistent custom boot is supported | Not proven |
@@ -103,14 +103,14 @@ Do not publish NVRAM/NVDATA contents or secrets.
 
 Only after Gates A and B pass and recovery is independently established:
 - Prefer a non-persistent boot method if supported.
-- First success: Alpine shell reachable through USB RNDIS/SSH.
+- First success: a minimal Linux shell reachable through USB RNDIS/SSH; the distribution can be selected after comparing rootfs artifacts.
 - Do not test Docker, Wi-Fi, media services or desktop simultaneously.
 - Confirm normal Android boot still works after the test.
 - No preloader, LK, GPT, NVRAM, NVDATA or persistent boot-chain writes in the first prototype.
 
 No flash commands are included.
 
-## After Alpine boots
+## After a Linux distribution boots
 
 Test in order:
 1. SD stability, filesystem integrity and reboot behaviour.
@@ -126,4 +126,4 @@ Docker 25.0.5 running on Android with host networking is useful evidence, but do
 
 ## Current next action
 
-The remaining hardware-dependent blocker is Gate A. Continue offline by preparing a read-only capture checklist and auditing existing kernel/DT artifacts. No new kernel build, U-Boot port, partitioning or flashing is justified yet.
+The remaining hardware-dependent blocker is Gate A. Continue offline by preparing a read-only capture checklist and auditing existing kernel/DT artifacts. Debian and Alpine remain alternative rootfs tracks. No new kernel build, U-Boot port, partitioning or flashing is justified yet.
