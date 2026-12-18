@@ -12,7 +12,10 @@ Container gaps found in the actual saved config:
 - CONFIG_CGROUP_PIDS disabled
 - CONFIG_CGROUP_DEVICE disabled
 - CONFIG_BLK_CGROUP disabled
-- IPC namespace disabled
+- IPC namespace disabled because the base defconfig does not enable its Kconfig providers.
+  In this 4.14 tree, CONFIG_IPC_NS depends on CONFIG_SYSVIPC or
+  CONFIG_POSIX_MQUEUE; Build 3 enables both providers before IPC_NS and verifies
+  all three survive olddefconfig.
 - cgroup namespace has no separate Kconfig toggle in this source; the namespace implementation is present in kernel/cgroup/namespace.c and needs runtime verification
 
 Build 2 explicitly requests these options and fails closed if olddefconfig
