@@ -1,0 +1,129 @@
+# SD Boot feasibility audit and implementation gates
+
+Status: offline source/research review only. No device was accessed and no boot image, partition or bootloader was modified.
+
+## Executive decision
+
+**microSD as the Alpine root filesystem is technically promising. A proven automatic SD-insertion dual-boot mechanism for the Realme Pad does not yet exist.**
+
+The closest demonstrated MT6768-family reference is https://github.com/hataketsu/mt6768-mainline-notes. It documents Debian 13 on a Xiaomi Redmi 9 using MediaTek LK, a second-stage U-Boot payload and mainline Linux 6.18. Linux, not U-Boot, discovers and mounts the microSD root filesystem. This is useful proof of a related architecture, not a drop-in solution for the Realme Pad.
+
+## Critical reference-device differences
+
+The reference is Xiaomi Redmi 9 (lancelot), MT6769T/MT6768-family, not Realme Pad RMP6768. Its working configuration uses mainline Linux 6.18 and a custom U-Boot port under LK. Its companion downstream 4.14 work is separate.
+
+Do not transfer its DTB/DTBO, board DTS, DRAM map, reserved-memory carveouts, boot image offsets, header assumptions, AVB details, recovery partition layout, boot keys, fastboot behaviour, U-Boot binaries or patches to the Realme Pad without independent evidence.
+
+## Realme Pad evidence already collected
+
+The Realme Pad downstream kernel source contains an MT6768 base DTS and a separate removable-SD host description. Prior research identifies msdc1 as the removable SD host, with host_function = MSDC_SD, no-mmc, no-sdio and card-detect GPIO 18.
+
+The source defconfig includes MMC, MMC block, MediaTek MMC host, ext4 and initramfs support. The current AERIX kernel artifact also has ext4, VFAT and related support. These are static source/config findings only.
+
+Current AERIX kernel baseline:
+- Repository: https://github.com/nandesh619/android_kernel_realme_server
+- Branch: aerix-docker
+- Audited commit: 016e700917a45f63e10f94cc2885e975f52d2f76
+- Release: 4.14.311-g016e700917a4
+- Compiler: Android Clang 17.0.2
+
+Do not substitute the older Build 2 ArrowOS kernel as the current baseline.
+
+## Evidence matrix
+
+| Claim | Status |
+|---|---|
+| Kernel source contains removable SD host description | Supported by source research |
+| Kernel config has MMC / ext4 / initramfs support | Supported by source and artifact audit |
+| Active DT/overlay enables the correct SD slot | Not proven |
+| Running kernel sees the microSD card | Needs live device evidence |
+| LK can load a custom Linux/U-Boot image on this tablet | Not proven |
+| LK or U-Boot can directly read the SD card | Not proven; do not assume |
+| Linux can mount Alpine rootfs from microSD | Plausible, not tested |
+| Card removal automatically selects Android | Not proven |
+| Failed Alpine boot automatically falls back to Android | Not proven |
+| Safe non-persistent custom boot is supported | Not proven |
+
+## Boot architecture options
+
+### Option A — Existing LK launches a custom Linux boot image; Linux mounts SD root
+
+This is the simplest first proof if the Realme Pad boot chain can launch a custom image using a verified reversible method. LK loads kernel and initramfs from a supported internal boot path; Linux MMC discovers the microSD root partition.
+
+Advantages:
+- U-Boot does not need SD-controller support.
+- Reuses the existing downstream 4.14 kernel.
+- Proves Alpine rootfs and USB SSH independently of a full boot menu.
+
+Unknowns:
+- Realme Pad LK image format, accepted header, compression and AVB expectations.
+- Device-specific DTB and memory handoff.
+- Which boot/recovery path can be used without replacing normal Android.
+- Whether temporary boot is supported.
+
+This option does not automatically create SD-insertion boot selection.
+
+### Option B — LK launches second-stage U-Boot, then Linux mounts SD root
+
+This could eventually provide a boot menu. The Redmi 9 reference demonstrates the concept on another MT6768-family board.
+
+Risks:
+- Requires a Realme Pad-specific U-Boot port and LK handoff.
+- U-Boot may not support the Realme Pad SD controller; the reference U-Boot did not.
+- DRAM and reserved-memory handoff must be exact.
+- Adds another bootloader failure point.
+
+**Decision:** do not start a U-Boot port yet. First establish whether Option A can be tested reversibly. Revisit Option B only if a real boot selector is required and device-specific LK/DRAM evidence is available.
+
+## Gate A — read-only evidence from the actual tablet
+
+Capture without writes:
+1. Exact model, board identifiers, boot reason, kernel release and full /proc/cmdline.
+2. /proc/bootconfig if present.
+3. Live device-tree model, compatible, chosen, memory and reserved-memory.
+4. Live DTB and active overlay evidence; compare with candidate source DTB/DTBO.
+5. MMC hosts, bound drivers, card-detect state, card capacity and block-device identity.
+6. Read-only partition map, filesystem UUIDs and boot/recovery/vbmeta metadata.
+7. Exact stock boot and vendor_boot copies where present, with SHA-256 hashes. Do not repack or flash them.
+8. Recovery route and whether a supported non-persistent boot command exists, established from device-specific evidence.
+
+Do not publish NVRAM/NVDATA contents or secrets.
+
+## Gate B — offline artifact evidence
+
+1. Pin the current AERIX kernel source commit and successful build artifact.
+2. Confirm MMC host, MMC block, ext4, initramfs and USB RNDIS dependencies are built-in for early boot, or prove modules can load before root mount.
+3. Compare compiled base DTB plus candidate overlay against live Android device tree.
+4. Audit memory and reserved-memory handoff from LK; never infer memory layout from total RAM alone.
+5. Inspect actual Android boot image header and vendor boot layout without modifying them.
+6. Build an initramfs prototype that waits for a specific SD PARTUUID, verifies filesystem, mounts read-only for first tests and exposes emergency diagnostics.
+7. Keep Android fallback explicit and tested. Do not claim missing SD or mount failure automatically returns to Android unless the boot chain supports it.
+
+## Gate C — first boot proof
+
+Only after Gates A and B pass and recovery is independently established:
+- Prefer a non-persistent boot method if supported.
+- First success: Alpine shell reachable through USB RNDIS/SSH.
+- Do not test Docker, Wi-Fi, media services or desktop simultaneously.
+- Confirm normal Android boot still works after the test.
+- No preloader, LK, GPT, NVRAM, NVDATA or persistent boot-chain writes in the first prototype.
+
+No flash commands are included.
+
+## After Alpine boots
+
+Test in order:
+1. SD stability, filesystem integrity and reboot behaviour.
+2. USB RNDIS and SSH.
+3. RAM pressure, CPU thermals and charging.
+4. Wi-Fi firmware/userspace.
+5. cgroups and namespaces.
+6. OverlayFS and ext4-backed Docker data.
+7. Docker bridge, veth, NAT, DNS and port publishing.
+8. AERIX dashboard and server services.
+
+Docker 25.0.5 running on Android with host networking is useful evidence, but does not establish Docker bridge networking or Docker operation under Alpine.
+
+## Current next action
+
+The remaining hardware-dependent blocker is Gate A. Continue offline by preparing a read-only capture checklist and auditing existing kernel/DT artifacts. No new kernel build, U-Boot port, partitioning or flashing is justified yet.
