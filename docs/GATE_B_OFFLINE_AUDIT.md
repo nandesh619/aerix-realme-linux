@@ -114,3 +114,29 @@ Until Gate A evidence and the offline artifact checks are reviewed:
 ## Exit criteria for Gate B
 
 Gate B can be marked complete only when the pinned kernel artifact and both rootfs artifacts have reproducible manifests/checksums, archive/layout checks pass, early-boot kernel dependencies are accounted for, and a reviewed initramfs design is available. Passing Gate B still does not authorize a device boot test; Gate A and an independently established recovery method remain prerequisites.
+
+
+## Implementation update — 2026-12-19
+
+The following offline improvements have now been committed on `integration/aerix-sdboot`:
+
+- Both rootfs builders reject unexpected cleanup targets before deleting their dedicated work/output directories.
+- Debian and Alpine rootfs manifests now record distribution/release and build provenance. Alpine also records the exact resolved minirootfs filename and its SHA-256 in the manifest.
+- Added `scripts/validate-rootfs-archive.sh` to check archive paths, extract into a temporary directory, and assert essential distro files and AERIX mount-point directories.
+- Both rootfs workflows now run archive validation and `sha256sum -c` before artifact upload.
+- The kernel config verifier now checks built-in initramfs/gzip, MediaTek MMC, ext4, devtmpfs, and USB RNDIS/configfs prerequisites in addition to the Docker feature set.
+- Enabled `CONFIG_DEVTMPFS_MOUNT=y` in the shared Docker kernel config fragment so the kernel can mount devtmpfs at /dev after rootfs mount.
+
+### Early-boot config evidence
+
+The reviewed RMP6768 defconfig already enables `CONFIG_BLK_DEV_INITRD=y`, `CONFIG_RD_GZIP=y`, `CONFIG_MMC=y`, `CONFIG_MMC_BLOCK=y`, `CONFIG_MMC_MTK_PRO=y`, `CONFIG_EXT4_FS=y`, `CONFIG_USB_GADGET=y`, `CONFIG_USB_F_RNDIS=y`, `CONFIG_USB_CONFIGFS=y` and `CONFIG_USB_CONFIGFS_RNDIS=y`. The Docker fragment enables `CONFIG_DEVTMPFS=y`; the latest change also enables `CONFIG_DEVTMPFS_MOUNT=y`.
+
+This is source/config evidence. The next kernel CI run must prove that Kconfig resolves these symbols as requested and the build succeeds. It still does not prove the live SD slot, bootloader handoff, or a Linux boot on the tablet.
+
+### Validation status
+
+- Repository edits: committed; see Git history for exact commit SHAs.
+- Kernel CI: a new push-triggered run was observed in progress (run ID `50400562511`) after the config verifier and fragment changes. Its final result has not yet been checked.
+- Debian and Alpine rootfs CI: validation steps are now defined, but no new rootfs workflow run is claimed here.
+- Device-dependent Gate A: still pending.
+- No flashing, partition writes, LK/U-Boot changes, or device access occurred.
