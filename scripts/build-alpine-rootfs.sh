@@ -33,7 +33,7 @@ if [[ -z "$TARBALL" ]]; then
 fi
 
 curl -fL "$BASE_URL/$TARBALL" -o "$WORK/minirootfs.tar.gz"
-sha256sum "$WORK/minirootfs.tar.gz" | tee "$DIST/input-minirootfs.sha256"
+INPUT_SHA256="$(sha256sum "$WORK/minirootfs.tar.gz" | awk '{print $1}')"
 tar -xzf "$WORK/minirootfs.tar.gz" -C "$WORK/rootfs"
 
 mkdir -p "$WORK/rootfs/etc/apk" "$WORK/rootfs/etc/ssh" \
@@ -66,11 +66,12 @@ Release branch: $ALPINE_BRANCH
 Input archive: $TARBALL
 Architecture: $ARCH
 Source: $BASE_URL/$TARBALL
+Input SHA256: $INPUT_SHA256
 Build type: Alpine minirootfs plus AERIX directory and first-boot metadata
 Purpose: userspace experiment only; not a bootable device image
 EOF
 (
   cd "$DIST"
-  sha256sum "alpine-aarch64-rootfs.tar.gz" manifest.txt input-minirootfs.sha256 > SHA256SUMS
+  sha256sum "alpine-aarch64-rootfs.tar.gz" manifest.txt > SHA256SUMS
 )
 echo "Created $DIST/alpine-aarch64-rootfs.tar.gz"
