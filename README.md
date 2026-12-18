@@ -1,28 +1,23 @@
 # AERIX Realme Linux
 
-Experimental, reversible Linux bring-up project for the Realme Pad (RMP6768 / MT6768).
+Experimental Linux bring-up and server platform for the Realme Pad (RMP2102 / RMP6768, MediaTek MT6768, ARM64).
 
-**Initial target:** downstream Realme 4.14 kernel + Alpine ARM64 userspace + OpenRC, headless operation, USB RNDIS/SSH, root filesystem on microSD.
+## Active development
 
-> Safety: this repository builds artifacts only. It does not flash devices, modify partitions, unlock bootloaders, or run ADB/Fastboot commands. Do not use generated images on-device until the boot chain, DTB, memory map, and recovery path have been independently verified.
+The current AERIX integration work is maintained on the [integration/aerix-sdboot](https://github.com/nandesh619/aerix-realme-linux/tree/integration/aerix-sdboot) branch. Use that branch for the current architecture, documentation and independent Debian/Alpine rootfs experiments.
 
-## Initial build choices
-- Kernel: https://github.com/ArrowOS-Devices/android_kernel_realme_RMP6768
-- Kernel ref: arrow-13.1 (moving branch; pin an audited commit before releases).
-- Defconfig: RMP6768_defconfig
-- Architecture: arm64
-- Userspace: Alpine aarch64 minirootfs, OpenRC
-- No desktop, Docker, boot-image repacking, or automatic flashing.
+This default branch is retained as the repository landing page. Older ArrowOS-based combined kernel/rootfs workflows have been removed. Kernel compilation belongs in the separate [AERIX kernel repository](https://github.com/nandesh619/android_kernel_realme_server), branch aerix-docker.
 
-The kernel workflow is a first CI compile attempt, not a guarantee that the selected compiler matches every vendor build dependency. Keep logs and fix errors deliberately; do not silently change kernel trees or defconfigs.
+## Project architecture
 
-## Run
-1. Enable GitHub Actions if prompted.
-2. Open Actions → AERIX - Build Both → Run workflow.
-3. Keep kernel_ref at arrow-13.1 for the initial test; Alpine branch defaults to v3.23.
-4. Inspect both job logs and download artifacts.
+- One shared candidate kernel, built and tracked in the kernel repository.
+- Debian ARM64 and Alpine ARM64 are alternative userspace experiments, not simultaneous installations.
+- Linux boot from microSD remains unproven on the Realme Pad.
+- Android remains the preserved recovery/default system during bring-up.
+- Rootfs archives and kernel outputs are diagnostic artifacts, not flashable images.
 
-The rootfs output is a tar archive, not a bootable disk image. Kernel outputs are build artifacts, not a flashable package.
+## Safety
 
-## Safety boundary
-No workflow invokes ADB/Fastboot, writes partitions, unlocks the bootloader, or reboots a device. Mainline Linux, U-Boot, DTB selection, initramfs boot and root-on-SD are deferred until the source and live hardware audit is complete.
+Do not flash generated artifacts or modify device partitions until the live device-tree, DTB/DTBO selection, bootloader handoff, microSD support and a tested Android recovery route have been verified.
+
+See the [active integration branch](https://github.com/nandesh619/aerix-realme-linux/tree/integration/aerix-sdboot) for the current bring-up gates and read-only hardware capture procedure.
