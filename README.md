@@ -44,3 +44,12 @@ Complete the [Realme Pad Gate A read-only capture](docs/REALME_PAD_GATE_A_READON
 ## Project scope
 
 The planned server stack remains Radarr, Sonarr, Prowlarr, qBittorrent, FlareSolverr, Bazarr, Seerr, Cleanuparr, Beszel and Jellyfin. Lidarr, Profilarr and Maintainerr are excluded. Jellyfin transcoding and Tailscale are not current requirements.
+
+## Rootfs build pipelines
+
+The userspace repository has independent, manual rootfs builders:
+
+- **Debian ARM64:** `.github/workflows/debian-rootfs.yml` builds a Debian 13 Trixie minbase rootfs using debootstrap and QEMU user emulation for the ARM64 second stage.
+- **Alpine ARM64:** `.github/workflows/rootfs.yml` builds the Alpine minirootfs.
+
+Both workflows package userspace archives and checksums only. They do not build or include the kernel, device-specific initramfs, DTB/DTBO, boot image or partition layout. Neither artifact is bootable by itself. Debian Trixie is the current stable suite; keep Alpine as a parallel experiment until comparative device tests are complete.
