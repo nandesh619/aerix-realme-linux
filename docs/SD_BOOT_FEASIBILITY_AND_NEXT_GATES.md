@@ -41,7 +41,7 @@ Do not substitute the older Build 2 ArrowOS kernel as the current baseline.
 | LK or U-Boot can directly read the SD card | Not proven; do not assume |
 | Linux can mount a Debian or selected Linux rootfs from microSD | Plausible, not tested |
 | Card removal automatically selects Android | Not proven |
-| Failed Alpine boot automatically falls back to Android | Not proven |
+| Failed Linux boot automatically falls back to Android | Not proven |
 | Safe non-persistent custom boot is supported | Not proven |
 
 ## Boot architecture options
@@ -53,7 +53,7 @@ This is the simplest first proof if the Realme Pad boot chain can launch a custo
 Advantages:
 - U-Boot does not need SD-controller support.
 - Reuses the existing downstream 4.14 kernel.
-- Proves Alpine rootfs and USB SSH independently of a full boot menu.
+- Proves the selected Linux rootfs and USB SSH independently of a full boot menu.
 
 Unknowns:
 - Realme Pad LK image format, accepted header, compression and AVB expectations.
@@ -122,7 +122,7 @@ Test in order:
 7. Docker bridge, veth, NAT, DNS and port publishing.
 8. AERIX dashboard and server services.
 
-Docker 25.0.5 running on Android with host networking is useful evidence, but does not establish Docker bridge networking or Docker operation under Alpine.
+Docker 25.0.5 running on Android with host networking is useful evidence, but does not establish Docker bridge networking or Docker operation under Debian or Alpine.
 
 ## Current next action
 
