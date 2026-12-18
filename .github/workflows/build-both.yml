@@ -83,8 +83,7 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- olddefconfig
-          # IPC_NS depends on SYSVIPC or POSIX_MQUEUE in this 4.14 kernel.
-          # Enable both providers explicitly before requesting IPC_NS.
+          # Verify the IPC namespace providers and namespace option after olddefconfig.
           for opt in SYSVIPC POSIX_MQUEUE NAMESPACES UTS_NS IPC_NS PID_NS NET_NS USER_NS \
                      CGROUPS CGROUP_PIDS CGROUP_DEVICE BLK_CGROUP \
                      MEMCG SECCOMP SECCOMP_FILTER VETH BRIDGE \
