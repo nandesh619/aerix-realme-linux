@@ -13,7 +13,7 @@ Container gaps found in the actual saved config:
 - CONFIG_CGROUP_DEVICE disabled
 - CONFIG_BLK_CGROUP disabled
 - IPC namespace disabled
-- cgroup namespace disabled
+- cgroup namespace has no separate Kconfig toggle in this source; the namespace implementation is present in kernel/cgroup/namespace.c and needs runtime verification
 
 Build 2 explicitly requests these options and fails closed if olddefconfig
 cannot retain them. This avoids silently shipping a kernel missing requested
