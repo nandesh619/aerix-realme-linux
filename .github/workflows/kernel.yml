@@ -1,65 +1,20 @@
-name: AERIX - Kernel Only
+name: AERIX - Legacy Kernel Workflow (Retired)
 
 on:
   workflow_dispatch:
-    inputs:
-      kernel_ref:
-        description: "Kernel branch/tag/commit"
-        required: true
-        default: "arrow-13.1"
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  notice:
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
     steps:
-      - name: Install dependencies
+      - name: Explain canonical kernel pipeline
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential ccache flex git libssl-dev libelf-dev \
-            lz4 python3 rsync clang lld llvm gcc-aarch64-linux-gnu \
-            gcc-arm-linux-gnueabi binutils-aarch64-linux-gnu \
-            binutils-arm-linux-gnueabi device-tree-compiler
-      - name: Fetch source
-        env:
-          KERNEL_REF: ${{ inputs.kernel_ref }}
-        run: |
-          git clone --filter=blob:none --no-checkout https://github.com/ArrowOS-Devices/android_kernel_realme_RMP6768.git kernel
-          git -C kernel checkout "$KERNEL_REF"
-          git -C kernel rev-parse HEAD | tee kernel-source-commit.txt
-      - name: Build
-        run: |
-          cd kernel
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- RMP6768_defconfig
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- -j"$(nproc)" Image.gz dtbs
-          mkdir -p ../dist/dtb ../dist/dtbo
-          cp out/arch/arm64/boot/Image.gz ../dist/
-          find out/arch/arm64/boot/dts -type f -name '*.dtb' -exec cp {} ../dist/dtb/ \;
-          find out/arch/arm64/boot/dts -type f -name '*.dtbo' -exec cp {} ../dist/dtbo/ \;
-          test -s ../dist/Image.gz
-          test -s ../dist/dtb/mt6768.dtb
-          test -s ../dist/dtbo/oppo8786.dtbo
-          test -s ../dist/dtbo/oppo8786_wlan.dtbo
-          test -s ../dist/dtbo/oppo8786_21697.dtbo
-          cp out/.config ../dist/kernel.config
-          cp ../kernel-source-commit.txt ../dist/
-          cat > ../dist/DTB-README.txt <<'EOF'
-          Device-tree build outputs are kept separate:
-          - dtb/mt6768.dtb is the MT6768 base tree.
-          - dtbo/oppo8786*.dtbo are overlays compiled from /plugin/ sources.
-          No overlay has been selected, applied, or declared compatible with the
-          user's exact tablet variant. These files are inspection artifacts only.
-          This artifact is not a bootable image and must not be flashed.
-          EOF
-          cd ../dist
-          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aerix-rmp6768-kernel
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
+          echo "This repository no longer builds a separate kernel."
+          echo "Use the canonical pipeline in nandesh619/android_kernel_realme_server:"
+          echo "  branch: aerix-docker"
+          echo "  workflow: AERIX Docker Kernel"
+          echo "Do not use the former ArrowOS kernel build from this repository."
+          echo "Debian and Alpine userspace builds remain separate from kernel CI."
