@@ -1,8 +1,11 @@
 out/
 build/
+dist/
+kernel-artifacts/
 *.img
 *.img.xz
 *.tar
 *.tar.gz
 *.sha256
+*.log
 .DS_Store
