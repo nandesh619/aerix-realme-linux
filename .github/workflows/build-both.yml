@@ -33,7 +33,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential ccache flex git libssl-dev libelf-dev \
             lz4 python3 rsync clang lld llvm gcc-aarch64-linux-gnu \
-            binutils-aarch64-linux-gnu device-tree-compiler
+            gcc-arm-linux-gnueabi binutils-aarch64-linux-gnu \
+            binutils-arm-linux-gnueabi device-tree-compiler
       - name: Fetch kernel source
         env:
           KERNEL_REF: ${{ inputs.kernel_ref || 'arrow-13.1' }}
@@ -44,8 +45,8 @@ jobs:
       - name: Configure and compile
         run: |
           cd kernel
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- RMP6768_defconfig
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" Image.gz dtbs
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- RMP6768_defconfig
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- -j"$(nproc)" Image.gz dtbs
           mkdir -p ../kernel-artifacts
           cp out/arch/arm64/boot/Image.gz ../kernel-artifacts/
           find out/arch/arm64/boot/dts -type f -name '*.dtb' -exec cp {} ../kernel-artifacts/ \;
