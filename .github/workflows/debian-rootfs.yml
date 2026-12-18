@@ -1,0 +1,43 @@
+name: AERIX - Debian ARM64 Rootfs Only
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Debian stable suite"
+        required: true
+        type: choice
+        options:
+          - trixie
+        default: trixie
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross-architecture rootfs tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debootstrap qemu-user-static binfmt-support
+          sudo update-binfmts --enable qemu-aarch64 || true
+      - name: Build Debian ARM64 rootfs
+        env:
+          DEBIAN_SUITE: ${{ inputs.suite }}
+        run: |
+          chmod +x scripts/build-debian-rootfs.sh scripts/validate-rootfs-archive.sh
+          scripts/build-debian-rootfs.sh
+      - name: Validate Debian rootfs archive
+        run: |
+          scripts/validate-rootfs-archive.sh debian dist/debian-trixie-arm64-rootfs.tar.gz
+          (cd dist && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aerix-debian-${{ inputs.suite }}-arm64-rootfs
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
