@@ -10,26 +10,29 @@ archive="$2"
 [[ -f "$archive" && -s "$archive" ]] || { echo "Missing or empty archive: $archive" >&2; exit 1; }
 case "$kind" in debian|alpine) ;; *) echo "Unknown rootfs type: $kind" >&2; exit 2 ;; esac
 
-tar -tzf "$archive" > /tmp/aerix-rootfs-members.txt
-if grep -Eq '(^/|(^|/)\.\.(/|$))' /tmp/aerix-rootfs-members.txt; then
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+members="$tmp/members.txt"
+tar -tzf "$archive" > "$members"
+if grep -Eq '(^/|(^|/)\.\.(/|$))' "$members"; then
   echo "Unsafe path found in rootfs archive" >&2
   exit 1
 fi
-tmp="$(mktemp -d)"
-trap 'rm -rf -- "$tmp" /tmp/aerix-rootfs-members.txt' EXIT
-tar -xzf "$archive" -C "$tmp"
+mkdir "$tmp/rootfs"
+tar -xzf "$archive" -C "$tmp/rootfs"
+root="$tmp/rootfs"
 
 if [[ "$kind" == debian ]]; then
-  test -s "$tmp/etc/os-release"
-  test -x "$tmp/usr/bin/apt-get"
-  test -e "$tmp/sbin/init" || test -e "$tmp/lib/systemd/systemd"
-  grep -q '^ID=debian' "$tmp/etc/os-release"
+  test -s "$root/etc/os-release"
+  test -x "$root/usr/bin/apt-get"
+  test -e "$root/sbin/init" || test -e "$root/lib/systemd/systemd"
+  grep -q '^ID=debian' "$root/etc/os-release"
 else
-  test -s "$tmp/etc/alpine-release"
-  test -x "$tmp/sbin/apk"
-  test -e "$tmp/sbin/init" || test -e "$tmp/bin/busybox"
+  test -s "$root/etc/alpine-release"
+  test -x "$root/sbin/apk"
+  test -e "$root/sbin/init" || test -e "$root/bin/busybox"
 fi
 
-test -d "$tmp/srv/media"
-test -d "$tmp/srv/appdata"
+test -d "$root/srv/media"
+test -d "$root/srv/appdata"
 echo "PASS: $kind rootfs archive structure and required userspace files"
