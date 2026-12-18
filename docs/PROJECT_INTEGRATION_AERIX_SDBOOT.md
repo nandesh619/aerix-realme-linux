@@ -72,6 +72,10 @@ The closest reference is the Redmi 9 MT6768-family LK â†’ second-stage U-Boot â†
 - After Alpine boots: test cgroups, OverlayFS, bridge, veth, NAT, DNS and Docker independently.
 - Define SELinux handling for Alpine separately from Android's loaded SELinux policy. Do not assume Android's enforcing state transfers to Alpine.
 
+## Initramfs design
+
+The distro-neutral early-boot design and first-boot test criteria are documented in [INITRAMFS_DESIGN_AND_TEST_MATRIX.md](INITRAMFS_DESIGN_AND_TEST_MATRIX.md). It is a design document only, not a bootable image.
+
 ## Safety gates
 
 This integration branch is documentation/research coordination only.
