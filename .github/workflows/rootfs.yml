@@ -1,0 +1,33 @@
+name: AERIX - Alpine Rootfs Only
+
+on:
+  workflow_dispatch:
+    inputs:
+      alpine_branch:
+        description: "Alpine release branch"
+        required: true
+        default: "v3.23"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends curl tar gzip xz-utils
+      - name: Build rootfs
+        env:
+          ALPINE_BRANCH: ${{ inputs.alpine_branch }}
+        run: |
+          chmod +x scripts/build-alpine-rootfs.sh
+          scripts/build-alpine-rootfs.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aerix-alpine-arm64-rootfs
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
