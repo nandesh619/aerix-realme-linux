@@ -70,7 +70,9 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- RMP6768_defconfig
-          for opt in NAMESPACES UTS_NS IPC_NS PID_NS NET_NS USER_NS \
+          # IPC_NS depends on SYSVIPC or POSIX_MQUEUE in this 4.14 kernel.
+          # Enable both providers explicitly before requesting IPC_NS.
+          for opt in SYSVIPC POSIX_MQUEUE NAMESPACES UTS_NS IPC_NS PID_NS NET_NS USER_NS \
                      CGROUPS CGROUP_PIDS CGROUP_DEVICE BLK_CGROUP \
                      MEMCG SECCOMP SECCOMP_FILTER VETH BRIDGE \
                      OVERLAY_FS NETFILTER NF_CONNTRACK NF_NAT IP_NF_NAT \
@@ -81,7 +83,9 @@ jobs:
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- olddefconfig
-          for opt in NAMESPACES UTS_NS IPC_NS PID_NS NET_NS USER_NS \
+          # IPC_NS depends on SYSVIPC or POSIX_MQUEUE in this 4.14 kernel.
+          # Enable both providers explicitly before requesting IPC_NS.
+          for opt in SYSVIPC POSIX_MQUEUE NAMESPACES UTS_NS IPC_NS PID_NS NET_NS USER_NS \
                      CGROUPS CGROUP_PIDS CGROUP_DEVICE BLK_CGROUP \
                      MEMCG SECCOMP SECCOMP_FILTER VETH BRIDGE \
                      OVERLAY_FS NETFILTER NF_CONNTRACK NF_NAT IP_NF_NAT \
