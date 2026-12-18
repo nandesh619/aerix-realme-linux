@@ -1,39 +1,57 @@
-# Architecture decision record
+# AERIX Realme Pad architecture
 
-## Selected
-- Downstream Realme 4.14 kernel as first baseline.
-- Alpine ARM64 userspace, OpenRC, headless.
-- microSD root filesystem target.
-- USB RNDIS + SSH as first management path.
-- Native services before considering containers.
+## Distribution decision
+
+Debian ARM64 and Alpine ARM64 are parallel, independent userspace experiments for the same Realme Pad. They are not intended to be installed together. Only one Linux distribution will be selected for device use after comparative testing; no winner is selected yet.
+
+- Debian track: glibc, APT/dpkg, systemd.
+- Alpine track: musl, APK, OpenRC.
+- Each track owns its rootfs, initramfs integration, boot configuration, packages, services and test results.
+- Android remains the preserved recovery/default system during bring-up.
+
+See [Shared kernel and Debian/Alpine experiments](SHARED_KERNEL_DEBIAN_ALPINE_EXPERIMENTS.md).
+
+## Shared kernel
+
+Use one canonical kernel source branch and build pipeline:
+
+- Repository: https://github.com/nandesh619/android_kernel_realme_server
+- Branch: `aerix-docker`
+- Audited commit: `016e700917a45f63e10f94cc2885e975f52d2f76`
+- Release: `4.14.311-g016e700917a4`
+- Canonical workflow: `aerix-docker-kernel.yml` in the kernel repository.
+
+Do not maintain distro-specific kernel forks or compile a different kernel tree from this AERIX userspace repository. Any shared kernel change must go through the canonical kernel repository/pipeline and be recorded by commit and artifact checksum. If a real distribution-specific kernel requirement appears, assess it before considering a split.
 
 ## Device-tree status
-- The kernel tree's `mt6768.dts` is the SoC base device tree.
-- `oppo8786.dts`, `oppo8786_wlan.dts`, and `oppo8786_21697.dts`
-  begin with `/plugin/;` and are overlays, not independent full device trees.
-- The kernel Makefile emits these as DTBO outputs. CI stores base DTBs and
-  DTBO overlays in separate directories so they cannot be mistaken for one another.
-- All three overlays currently set the SCP shared-memory reservation to 13 MiB
-  and include Android/Oppo-specific peripheral and display configuration.
-- The exact overlay for the user's Realme Pad has not been identified. Do not
-  select or apply one based only on the RMP6768 codename.
-- The base tree's chosen bootargs include Android/vendor-oriented values such as
-  `root=/dev/ram` and `firmware_class.path=/vendor/firmware`. A Linux boot
-  command line and firmware strategy still need to be designed and validated.
-- Android BoardConfig boot-image offsets describe Android image packaging;
-  they are not validated Linux boot parameters.
+
+- The kernel source includes an MT6768 base DTS and Oppo/Realme device-tree overlay sources.
+- Base DTBs and DTBO overlays must remain separate artifacts.
+- The exact overlay for this Realme Pad variant has not yet been proven.
+- Compare the compiled candidate tree/overlay with the live Android device tree before any boot experiment.
+- Android/vendor boot arguments and firmware paths must not be assumed valid for either Linux distribution.
+
+## Boot direction
+
+Research a reversible boot path that preserves Android and allows Linux to mount a distribution rootfs from microSD. The exact LK/custom-image entry method, active DTB, memory handoff, SD detection and fallback behaviour remain unproven.
+
+Do not assume SD removal or root-mount failure automatically returns to Android. Do not start a U-Boot port unless device-specific evidence shows it is necessary.
+
+## Validation
+
+Run Debian and Alpine through the same independent device test matrix: boot/recovery, SD stability, USB RNDIS/SSH, Wi-Fi/firmware, RAM/thermal behaviour, cgroups, namespaces, OverlayFS, Docker storage, bridge/veth/NAT/DNS, media workloads, updates and recovery.
+
+Docker running on Android with host networking is useful evidence only; it does not prove Docker operation or networking on either Linux distribution.
 
 ## Deferred
-- Mainline Linux 6.x and U-Boot port.
-- Desktop/display/touch/GPU/audio/camera.
-- Docker.
-- Wi-Fi until firmware and MediaTek userspace startup are understood.
 
-## Rationale
-This minimizes simultaneous unknowns and uses the Redmi 9 MT6768-family downstream
-port as a reference. Redmi 9 boot images, DTBs, offsets, memory maps and peripheral
-configuration are not assumed reusable on the Realme Pad.
+- Selecting Debian or Alpine as the eventual AERIX base.
+- Linux dual-boot between Debian and Alpine.
+- Persistent bootloader or partition changes.
+- U-Boot port.
+- Desktop/display/touch/GPU/audio/camera bring-up.
+- Any flashable image or device-write procedure before the read-only hardware audit and recovery plan pass.
 
-## Non-negotiable safety boundary
-CI builds and inspects artifacts only. No workflow may invoke ADB, Fastboot,
-partitioning, flashing, bootloader unlocking, or device reboot commands.
+## Safety boundary
+
+CI builds and inspects artifacts only. No workflow may invoke ADB/Fastboot, partitioning, flashing, bootloader unlocking, persistent boot changes or device reboot commands.
