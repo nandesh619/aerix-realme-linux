@@ -1,28 +1,46 @@
 # AERIX Realme Linux
 
-Experimental, reversible Linux bring-up project for the Realme Pad (RMP6768 / MT6768).
+Experimental Linux bring-up and server platform for the Realme Pad (RMP2102 / RMP6768, MediaTek MT6768, ARM64).
 
-**Initial target:** downstream Realme 4.14 kernel + Alpine ARM64 userspace + OpenRC, headless operation, USB RNDIS/SSH, root filesystem on microSD.
+## Distribution strategy
 
-> Safety: this repository builds artifacts only. It does not flash devices, modify partitions, unlock bootloaders, or run ADB/Fastboot commands. Do not use generated images on-device until the boot chain, DTB, memory map, and recovery path have been independently verified.
+AERIX is evaluating **two alternative userspace tracks**:
 
-## Initial build choices
-- Kernel: https://github.com/ArrowOS-Devices/android_kernel_realme_RMP6768
-- Kernel ref: arrow-13.1 (moving branch; pin an audited commit before releases).
-- Defconfig: RMP6768_defconfig
-- Architecture: arm64
-- Userspace: Alpine aarch64 minirootfs, OpenRC
-- No desktop, Docker, boot-image repacking, or automatic flashing.
+- **Debian ARM64** — glibc, APT/dpkg and systemd.
+- **Alpine ARM64** — musl, APK and OpenRC.
 
-The kernel workflow is a first CI compile attempt, not a guarantee that the selected compiler matches every vendor build dependency. Keep logs and fix errors deliberately; do not silently change kernel trees or defconfigs.
+These are separate development experiments, not two Linux systems to install together. The tablet will eventually run only one selected Linux distribution at a time. No winner has been selected; both remain experimental until device-level tests are complete. Android is to remain the preserved recovery/default system during bring-up.
 
-## Run
-1. Enable GitHub Actions if prompted.
-2. Open Actions → AERIX - Build Both → Run workflow.
-3. Keep kernel_ref at arrow-13.1 for the initial test; Alpine branch defaults to v3.23.
-4. Inspect both job logs and download artifacts.
+See [Shared kernel and Debian/Alpine experiments](docs/SHARED_KERNEL_DEBIAN_ALPINE_EXPERIMENTS.md).
 
-The rootfs output is a tar archive, not a bootable disk image. Kernel outputs are build artifacts, not a flashable package.
+## Shared kernel strategy
 
-## Safety boundary
-No workflow invokes ADB/Fastboot, writes partitions, unlocks the bootloader, or reboots a device. Mainline Linux, U-Boot, DTB selection, initramfs boot and root-on-SD are deferred until the source and live hardware audit is complete.
+Use one canonical Realme Pad kernel source branch and CI build pipeline:
+
+- Repository: https://github.com/nandesh619/android_kernel_realme_server
+- Branch: `aerix-docker`
+- Audited baseline commit: `016e700917a45f63e10f94cc2885e975f52d2f76`
+- Release: `4.14.311-g016e700917a4`
+- Canonical build workflow: `aerix-docker-kernel.yml` in the kernel repository.
+
+Do not create separate Debian and Alpine kernel forks or silently build from another kernel tree. Distribution-specific userspace, initramfs, boot configuration and services remain separate. A shared kernel remains subject to validation against both distributions.
+
+## Boot and safety status
+
+The intended research direction is a reversible Linux boot path with the Linux root filesystem on removable microSD, while preserving Android. This is not yet proven on the Realme Pad.
+
+- The exact LK/custom-image path and active DTB/DTBO are not verified.
+- Linux microSD discovery and rootfs handoff need live-device evidence.
+- Automatic Android fallback on SD removal or failed root mount is not proven.
+- Docker 25.0.5 previously ran on Android with host networking; this does not prove Docker networking or Docker operation under Debian or Alpine.
+- No workflow may invoke ADB/Fastboot, flash partitions, change the bootloader, partition storage or reboot a device.
+
+The existing kernel artifacts are diagnostic/build outputs, not validated flashable images. Do not flash them.
+
+## Current next gate
+
+Complete the [Realme Pad Gate A read-only capture](docs/REALME_PAD_GATE_A_READONLY_CAPTURE.md), then compare the live device tree, MMC/SD controller, USB gadget state and memory reservations against the audited kernel artifacts. Continue to follow the [SD boot feasibility gates](docs/SD_BOOT_FEASIBILITY_AND_NEXT_GATES.md).
+
+## Project scope
+
+The planned server stack remains Radarr, Sonarr, Prowlarr, qBittorrent, FlareSolverr, Bazarr, Seerr, Cleanuparr, Beszel and Jellyfin. Lidarr, Profilarr and Maintainerr are excluded. Jellyfin transcoding and Tailscale are not current requirements.
