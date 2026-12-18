@@ -24,7 +24,7 @@ Target device: Realme Pad (RMP2102 / RMP6768), MediaTek MT6768, ARM64.
 4. Investigate the MediaTek LK boot flow and SD boot selection before choosing a second-stage loader.
 5. Treat SD boot selection and Android fallback as unproven until device-specific LK/recovery evidence exists. A missing SD card or failed root mount must not be assumed to return automatically to Android.
 6. Keep the kernel, DTB/DTBO, bootloader and partition-writing questions behind separate safety gates.
-7. Do not assume that Docker working on Android proves Docker networking or Docker operation under Alpine. Test those independently after Alpine boots.
+7. Do not assume that Docker working on Android proves Docker networking or Docker operation under either Linux distribution. Test those independently after that distribution boots.
 
 ## Boot flow to validate (not yet implemented or proven)
 
@@ -39,9 +39,9 @@ Load validated kernel/initramfs  Normal Android boot path
   |
 Linux MMC driver discovers microSD
   |
-Mount Alpine rootfs by PARTUUID
+Mount selected Linux rootfs by PARTUUID
   |
-switch_root to Alpine
+switch_root to selected distribution
 ```
 
 The exact LK/custom-image entry method and any fallback behaviour remain open research questions. The Linux kernel, not necessarily LK or U-Boot, is expected to discover the microSD. A failed mount does not guarantee an Android fallback. Debian and Alpine are alternative rootfs experiments; neither is selected yet. See docs/SD_BOOT_FEASIBILITY_AND_NEXT_GATES.md for the detailed feasibility audit.
@@ -59,7 +59,7 @@ The closest reference is the Redmi 9 MT6768-family LK â†’ second-stage U-Boot â†
 - Compiler: Android Clang 17.0.2
 - Architecture/platform: ARM64 / MT6768
 - Docker 25.0.5 was previously run on Android with this kernel family.
-- Docker bridge, veth and NAT have not yet been demonstrated on Alpine.
+- Docker bridge, veth and NAT have not yet been demonstrated under either Debian or Alpine.
 
 ## Open verification items
 
@@ -69,7 +69,7 @@ The closest reference is the Redmi 9 MT6768-family LK â†’ second-stage U-Boot â†
 - Confirm the exact microSD partition layout and rootfs mount strategy.
 - Verify live `/proc/config.gz`, `/proc/cmdline`, block devices, USB gadget state and pstore/ramoops runtime configuration.
 - Validate initramfs handoff and separately prove Android fallback behaviour; do not infer fallback from SD removal or mount failure.
-- After Alpine boots: test cgroups, OverlayFS, bridge, veth, NAT, DNS and Docker independently.
+- After a distribution boots: test cgroups, OverlayFS, bridge, veth, NAT, DNS and Docker independently.
 - Define SELinux handling for Alpine separately from Android's loaded SELinux policy. Do not assume Android's enforcing state transfers to Alpine.
 
 ## Initramfs design
@@ -95,8 +95,8 @@ This integration branch is documentation/research coordination only.
 4. Prepare distro-neutral initramfs integration and validate Debian/Alpine rootfs artifacts separately without device writes.
 5. Review boot artifacts, DTB assumptions, recovery path and checksums.
 6. Perform a non-persistent boot test if the device supports it.
-7. Validate Alpine hardware and storage.
-8. Validate Docker networking on Alpine.
+7. Validate the selected distribution's hardware and storage.
+8. Validate Docker networking on the selected distribution.
 9. Add the AERIX dashboard and selected server services.
 
 ## Project scope
