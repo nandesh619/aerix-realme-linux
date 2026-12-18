@@ -22,7 +22,7 @@ Target device: Realme Pad (RMP2102 / RMP6768), MediaTek MT6768, ARM64.
 2. Use the existing AERIX kernel baseline; do not rebuild or replace it unless a specific audited requirement is missing.
 3. Place the Alpine ARM64 root filesystem on removable microSD storage.
 4. Investigate the MediaTek LK boot flow and SD boot selection before choosing a second-stage loader.
-5. Prefer a reversible boot handoff with an explicit SD boot opt-in and a reliable Android fallback.
+5. Treat SD boot selection and Android fallback as unproven until device-specific LK/recovery evidence exists. A missing SD card or failed root mount must not be assumed to return automatically to Android.
 6. Keep the kernel, DTB/DTBO, bootloader and partition-writing questions behind separate safety gates.
 7. Do not assume that Docker working on Android proves Docker networking or Docker operation under Alpine. Test those independently after Alpine boots.
 
@@ -33,16 +33,22 @@ Power on
   |
 MediaTek LK / existing boot chain
   |
-Can a supported SD boot path be selected?
+Can a supported custom boot path be selected?
   | yes                         | no
-Load the validated Linux path    Continue normal Android boot
+Load validated kernel/initramfs  Normal Android boot path
   |
-Mount Alpine rootfs on microSD
-  | success                     | failure
-switch_root to Alpine           Return to Android fallback
+Linux MMC driver discovers microSD
+  |
+Mount Alpine rootfs by PARTUUID
+  |
+switch_root to Alpine
 ```
 
-The exact point at which selection occurs (LK, an existing boot mode, or a second-stage loader) is an open research question. Do not treat the diagram as proof that LK supports this flow.
+The exact LK/custom-image entry method and any fallback behaviour remain open research questions. The Linux kernel, not necessarily LK or U-Boot, is expected to discover the microSD. A failed mount does not guarantee an Android fallback. See docs/SD_BOOT_FEASIBILITY_AND_NEXT_GATES.md for the detailed feasibility audit.
+
+## SD Boot feasibility review
+
+The closest reference is the Redmi 9 MT6768-family LK → second-stage U-Boot → Linux design. It is not a Realme Pad port and its board data, memory map, boot image details and bootloader patches must not be copied. The first prototype should investigate LK loading a validated kernel/initramfs while Linux mounts the microSD rootfs. A U-Boot port is deferred. Detailed evidence and gates: [SD Boot feasibility audit](SD_BOOT_FEASIBILITY_AND_NEXT_GATES.md).
 
 ## Verified kernel baseline
 
@@ -57,12 +63,12 @@ The exact point at which selection occurs (LK, an existing boot mode, or a secon
 
 ## Open verification items
 
-- Confirm the exact LK boot capabilities and supported boot sources on this device.
+- Confirm exact LK boot capabilities, supported boot sources and any non-persistent boot support on this device.
 - Inspect SD controller/device-tree configuration and confirm removable-card detection at the relevant boot stage.
 - Determine whether a second-stage bootloader is necessary and whether it can be introduced without compromising Android recovery.
 - Confirm the exact microSD partition layout and rootfs mount strategy.
 - Verify live `/proc/config.gz`, `/proc/cmdline`, block devices, USB gadget state and pstore/ramoops runtime configuration.
-- Validate initramfs handoff and fallback behaviour in a non-persistent test before any write.
+- Validate initramfs handoff and separately prove Android fallback behaviour; do not infer fallback from SD removal or mount failure.
 - After Alpine boots: test cgroups, OverlayFS, bridge, veth, NAT, DNS and Docker independently.
 - Define SELinux handling for Alpine separately from Android's loaded SELinux policy. Do not assume Android's enforcing state transfers to Alpine.
 
