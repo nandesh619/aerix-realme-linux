@@ -55,7 +55,7 @@ jobs:
 
       - name: Fetch kernel source
         env:
-          KERNEL_REF: \${{ inputs.kernel_ref || 'arrow-13.1' }}
+          KERNEL_REF: ${{ inputs.kernel_ref || 'arrow-13.1' }}
         run: |
           git clone --filter=blob:none --no-checkout https://github.com/ArrowOS-Devices/android_kernel_realme_RMP6768.git kernel
           git -C kernel checkout "$KERNEL_REF"
@@ -147,7 +147,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends curl tar gzip xz-utils
       - name: Build rootfs archive
         env:
-          ALPINE_BRANCH: \${{ inputs.alpine_branch || 'v3.23' }}
+          ALPINE_BRANCH: ${{ inputs.alpine_branch || 'v3.23' }}
         run: |
           chmod +x scripts/build-alpine-rootfs.sh
           scripts/build-alpine-rootfs.sh
