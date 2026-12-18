@@ -13,14 +13,14 @@ Target device: Realme Pad (RMP2102 / RMP6768), MediaTek MT6768, ARM64.
 | AERIX OS | Linux distribution integration, root filesystem, init, service management, dashboard, server stack | This repository |
 | SD Boot | Boot selection, removable microSD discovery, rootfs handoff, Android fallback and recovery research | This branch's MT6768 SD-boot research |
 | Kernel | Hardware support and Linux kernel configuration/build | https://github.com/nandesh619/android_kernel_realme_server, branch `aerix-docker`, audited commit `016e700917a45f63e10f94cc2885e975f52d2f76` |
-| Alpine userspace | ARM64 root filesystem and OpenRC services | AERIX rootfs workflow/artifacts |
+| Debian / Alpine userspace | Independent ARM64 rootfs experiments; Debian uses systemd, Alpine uses OpenRC | AERIX rootfs workflows/artifacts |
 | Android fallback | Preserve the existing Android boot path as the recovery/default path | Existing device boot chain; no changes authorized by this plan |
 
 ## Agreed architecture direction
 
 1. Keep the existing Android boot path recoverable and unchanged during research.
 2. Use the existing AERIX kernel baseline; do not rebuild or replace it unless a specific audited requirement is missing.
-3. Place the Alpine ARM64 root filesystem on removable microSD storage.
+3. Keep Debian ARM64 and Alpine ARM64 as separate rootfs experiments on removable microSD; select only one for a given boot test.
 4. Investigate the MediaTek LK boot flow and SD boot selection before choosing a second-stage loader.
 5. Treat SD boot selection and Android fallback as unproven until device-specific LK/recovery evidence exists. A missing SD card or failed root mount must not be assumed to return automatically to Android.
 6. Keep the kernel, DTB/DTBO, bootloader and partition-writing questions behind separate safety gates.
@@ -44,7 +44,7 @@ Mount Alpine rootfs by PARTUUID
 switch_root to Alpine
 ```
 
-The exact LK/custom-image entry method and any fallback behaviour remain open research questions. The Linux kernel, not necessarily LK or U-Boot, is expected to discover the microSD. A failed mount does not guarantee an Android fallback. See docs/SD_BOOT_FEASIBILITY_AND_NEXT_GATES.md for the detailed feasibility audit.
+The exact LK/custom-image entry method and any fallback behaviour remain open research questions. The Linux kernel, not necessarily LK or U-Boot, is expected to discover the microSD. A failed mount does not guarantee an Android fallback. Debian and Alpine are alternative rootfs experiments; neither is selected yet. See docs/SD_BOOT_FEASIBILITY_AND_NEXT_GATES.md for the detailed feasibility audit.
 
 ## SD Boot feasibility review
 
@@ -88,7 +88,7 @@ This integration branch is documentation/research coordination only.
 1. Complete read-only device and boot-chain audit.
 2. Finish LK/SD boot feasibility research.
 3. Select and document the safest reversible boot mechanism.
-4. Prepare Alpine rootfs and initramfs integration without device writes.
+4. Prepare distro-neutral initramfs integration and validate Debian/Alpine rootfs artifacts separately without device writes.
 5. Review boot artifacts, DTB assumptions, recovery path and checksums.
 6. Perform a non-persistent boot test if the device supports it.
 7. Validate Alpine hardware and storage.
