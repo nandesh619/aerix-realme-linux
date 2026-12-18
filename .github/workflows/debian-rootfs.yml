@@ -19,8 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      # This workflow is registered on main, but the Debian builder and
-      # validator are maintained on the integration branch.
+      # Workflow entrypoint lives on main; build scripts live on integration.
       - uses: actions/checkout@v4
         with:
           ref: integration/aerix-sdboot
@@ -34,7 +33,8 @@ jobs:
           DEBIAN_SUITE: ${{ inputs.suite }}
         run: |
           chmod +x scripts/build-debian-rootfs.sh scripts/validate-rootfs-archive.sh
-          scripts/build-debian-rootfs.sh
+          sudo --preserve-env=DEBIAN_SUITE,RUNNER_TEMP,GITHUB_WORKSPACE bash scripts/build-debian-rootfs.sh
+          sudo chown -R "$USER":"$USER" dist
       - name: Validate Debian rootfs archive
         run: |
           scripts/validate-rootfs-archive.sh debian dist/debian-trixie-arm64-rootfs.tar.gz
