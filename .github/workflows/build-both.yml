@@ -41,15 +41,15 @@ jobs:
 
       - name: Install pinned Android Clang r487747
         env:
-          CLANG_GITILES_COMMIT: 7f6f4813c24b01a7aed17c909c279db627afc70b
+          CLANG_GITILES_COMMIT: 8dc118862d85fa5a889fbd777fdcb53e89251776
         run: |
           set -euxo pipefail
-          TOOLCHAIN="$RUNNER_TEMP/clang-r487747c"
+          TOOLCHAIN="$RUNNER_TEMP/clang-r487747"
           mkdir -p "$TOOLCHAIN"
           curl -fL --retry 3 \
-            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$CLANG_GITILES_COMMIT/clang-r487747c.tar.gz" \
-            -o "$RUNNER_TEMP/clang-r487747c.tar.gz"
-          tar -xzf "$RUNNER_TEMP/clang-r487747c.tar.gz" -C "$TOOLCHAIN"
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$CLANG_GITILES_COMMIT/clang-r487747.tar.gz" \
+            -o "$RUNNER_TEMP/clang-r487747.tar.gz"
+          tar -xzf "$RUNNER_TEMP/clang-r487747.tar.gz" -C "$TOOLCHAIN"
           echo "$TOOLCHAIN/bin" >> "$GITHUB_PATH"
           "$TOOLCHAIN/bin/clang" --version | tee "$RUNNER_TEMP/clang-version.txt"
           grep -q "17.0.0" "$RUNNER_TEMP/clang-version.txt"
