@@ -19,7 +19,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      # This workflow is registered on main, but the Debian builder and
+      # validator are maintained on the integration branch.
       - uses: actions/checkout@v4
+        with:
+          ref: integration/aerix-sdboot
       - name: Install cross-architecture rootfs tools
         run: |
           sudo apt-get update
