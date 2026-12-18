@@ -22,7 +22,7 @@ mkdir -p "$ROOTFS" "$DIST"
 
 # First stage downloads and unpacks ARM64 packages without executing target binaries.
 debootstrap --foreign --arch="$ARCH" --variant=minbase \
-  --include=apt,ca-certificates,systemd-sysv,systemd,udev,dbus, sudo,curl,wget,iproute2,iputils-ping,openssh-server,kmod,e2fsprogs,dosfstools,parted,procps,util-linux \
+  --include=apt,ca-certificates,systemd-sysv,systemd,udev,dbus,sudo,curl,wget,iproute2,iputils-ping,openssh-server,kmod,e2fsprogs,dosfstools,parted,procps,util-linux \
   "$DEBIAN_SUITE" "$ROOTFS" "$DEBIAN_MIRROR"
 
 # GitHub's Ubuntu runner registers qemu-aarch64 through qemu-user-static/binfmt.
