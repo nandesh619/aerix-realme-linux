@@ -8,6 +8,14 @@ WORK="${RUNNER_TEMP:-/tmp}/aerix-debian-rootfs"
 ROOTFS="$WORK/rootfs"
 DIST="${GITHUB_WORKSPACE:-$PWD}/dist"
 
+# Refuse dangerous or unexpected cleanup targets before rm -rf.
+[[ -n "$WORK" && "$WORK" != "/" && "$WORK" == */aerix-debian-rootfs ]] || {
+  echo "Unsafe Debian work directory: $WORK" >&2; exit 2;
+}
+[[ -n "$DIST" && "$DIST" != "/" && "$DIST" != "$PWD" && "$DIST" == */dist ]] || {
+  echo "Unsafe Debian output directory: $DIST" >&2; exit 2;
+}
+
 case "$DEBIAN_SUITE" in
   trixie) ;;
   *) echo "Unsupported suite: $DEBIAN_SUITE (this builder intentionally targets stable trixie)." >&2; exit 2 ;;
@@ -17,7 +25,7 @@ for cmd in debootstrap chroot tar sha256sum; do
   command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 1; }
 done
 
-rm -rf "$WORK" "$DIST"
+rm -rf -- "$WORK" "$DIST"
 mkdir -p "$ROOTFS" "$DIST"
 
 # First stage downloads and unpacks ARM64 packages without executing target binaries.
