@@ -2,19 +2,24 @@
 
 ## Gate 0 — source audit
 - [ ] Pin kernel repository commit SHA.
-- [ ] Verify RMP6768_defconfig exists at that commit.
-- [ ] Compare config with build.config.RMP6768.
-- [ ] Inspect DTBs and compare against live Android device tree.
+- [x] Verify RMP6768_defconfig exists at the recorded source commit.
+- [x] Confirm the kernel Makefile builds MT6768 base DTB and Oppo DTBO overlays.
+- [x] Keep base DTBs and DTBO overlays in separate CI artifact directories.
+- [ ] Identify the exact overlay for the Realme Pad using live Android DT and
+      device/vendor evidence; do not infer it from the chipset codename.
+- [ ] Compare the decompiled base+candidate overlay against the live Android
+      device tree, including every reserved-memory region.
 - [ ] Identify microSD host controller and confirm driver built-in status.
 - [ ] Identify USB gadget dependencies and RNDIS support.
-- [ ] Audit reserved-memory nodes and bootloader memory map.
+- [ ] Audit bootloader memory handoff and reserved-memory map.
 - [ ] Identify Android/vendor services required by Wi-Fi and storage.
 
 ## Gate 1 — CI build
-- [ ] Kernel compiles with recorded compiler versions.
-- [ ] DTB outputs are enumerated and hashed.
-- [ ] Alpine ARM64 rootfs archive builds and passes inspection.
-- [ ] Save full logs and source commit IDs.
+- [x] Kernel compiles with recorded source commit.
+- [x] Kernel and DTB artifact checksums verified for the successful build.
+- [ ] Re-run CI after DTBO artifact separation change; verify DTBO outputs and hashes.
+- [x] Alpine ARM64 rootfs archive builds.
+- [ ] Record compiler versions and preserve full logs.
 
 ## Gate 2 — boot design (still no flashing)
 - [ ] Confirm LK boot image format and header requirements.
