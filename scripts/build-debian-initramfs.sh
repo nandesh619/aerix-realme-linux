@@ -9,7 +9,7 @@ WORK="${RUNNER_TEMP:-/tmp}/aerix-debian-initramfs"
 [[ -n "$DEBIAN_ARCHIVE" && -s "$DEBIAN_ARCHIVE" ]] || { echo "Usage: $0 <debian-rootfs.tar.gz> <alpine-rootfs.tar.gz> [output-dir]" >&2; exit 2; }
 [[ -n "$ALPINE_ARCHIVE" && -s "$ALPINE_ARCHIVE" ]] || { echo "Missing Alpine helper rootfs archive (used only for static ARM64 BusyBox)." >&2; exit 2; }
 [[ "$OUT_DIR" != "/" && "$OUT_DIR" != "." ]] || { echo "Unsafe output directory" >&2; exit 2; }
-for cmd in tar cpio gzip find; do command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }; done
+for cmd in tar cpio gzip find readelf; do command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }; done
 
 rm -rf -- "$WORK"
 mkdir -p "$WORK/root" "$WORK/helper" "$OUT_DIR"
@@ -21,6 +21,16 @@ mkdir -p "$WORK/helper/dev"
 ROOT="$WORK/root"
 HELPER="$WORK/helper"
 [[ -x "$HELPER/bin/busybox" ]] || { echo "Alpine helper archive has no executable /bin/busybox" >&2; exit 1; }
+# The initramfs has no libc or dynamic loader; BusyBox must be fully static.
+if readelf -l "$HELPER/bin/busybox" | grep -q "INTERP"; then
+  echo "Alpine BusyBox is dynamically linked; refusing to build an incomplete initramfs." >&2
+  exit 1
+fi
+for applet in cat grep sed head mkdir mount switch_root sleep; do
+  "$HELPER/bin/busybox" --list | grep -qx "$applet" || {
+    echo "Alpine BusyBox is missing required applet: $applet" >&2; exit 1;
+  }
+done
 [[ -x "$ROOT/usr/lib/systemd/systemd" ]] || { echo "Debian rootfs has no ARM64 systemd binary" >&2; exit 1; }
 grep -q '^ID=debian' "$ROOT/etc/os-release" || { echo "Input is not a Debian rootfs" >&2; exit 1; }
 
@@ -34,7 +44,7 @@ printf 'AERIX_DEBIAN_ARM64\n' > "$ROOT/etc/aerix-rootfs"
 mkdir -p "$WORK/initramfs/bin" "$WORK/initramfs/dev" "$WORK/initramfs/proc" "$WORK/initramfs/sys" "$WORK/initramfs/newroot"
 install -m 0755 "$HELPER/bin/busybox" "$WORK/initramfs/bin/busybox"
 ln -s busybox "$WORK/initramfs/bin/sh"
-for applet in cat grep sed head; do ln -s busybox "$WORK/initramfs/bin/$applet"; done
+for applet in cat grep sed head mkdir; do ln -s busybox "$WORK/initramfs/bin/$applet"; done
 
 cat > "$WORK/initramfs/init" <<'INIT'
 #!/bin/busybox sh
