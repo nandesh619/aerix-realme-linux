@@ -95,7 +95,7 @@ ARCHIVE="$OUT_DIR/aerix-alpine-initramfs.cpio.gz"
 
 gzip -t "$ARCHIVE"
 gzip -dc "$ARCHIVE" | cpio -it >/dev/null
-sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+(cd "$OUT_DIR" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256")
 cat > "$OUT_DIR/alpine-initramfs-manifest.txt" <<EOF
 AERIX Alpine ARM64 initramfs prototype
 Input rootfs: $(basename "$ROOTFS_ARCHIVE")
