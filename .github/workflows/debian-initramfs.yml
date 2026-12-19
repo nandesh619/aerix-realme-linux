@@ -43,6 +43,16 @@ jobs:
           sh -n /tmp/aerix-debian-initramfs-check/init
           grep -q 'AERIX_DEBIAN_ARM64' scripts/build-debian-initramfs.sh
           (cd dist && sha256sum -c aerix-debian-initramfs.cpio.gz.sha256)
+          (cd dist && sha256sum -c debian-trixie-arm64-rootfs-aerix.tar.gz.sha256)
+          mkdir -p /tmp/aerix-rootfs-check
+          tar -xzf dist/debian-trixie-arm64-rootfs-aerix.tar.gz -C /tmp/aerix-rootfs-check
+          test -s /tmp/aerix-rootfs-check/etc/aerix-rootfs
+          grep -qx 'AERIX_DEBIAN_ARM64' /tmp/aerix-rootfs-check/etc/aerix-rootfs
+          test -x /tmp/aerix-rootfs-check/usr/lib/systemd/systemd
+          test -x /tmp/aerix-rootfs-check/sbin/init
+          readelf -h /tmp/aerix-rootfs-check/usr/lib/systemd/systemd | grep -q 'AArch64'
+          readelf -l /tmp/aerix-rootfs-check/usr/lib/systemd/systemd | grep -q 'INTERP'
+          ! readelf -l /tmp/aerix-debian-initramfs-check/bin/busybox | grep -q 'INTERP'
       - name: Upload Debian initramfs prototype
         uses: actions/upload-artifact@v4
         with:
@@ -51,4 +61,6 @@ jobs:
             dist/aerix-debian-initramfs.cpio.gz
             dist/aerix-debian-initramfs.cpio.gz.sha256
             dist/debian-initramfs-manifest.txt
+            dist/debian-trixie-arm64-rootfs-aerix.tar.gz
+            dist/debian-trixie-arm64-rootfs-aerix.tar.gz.sha256
           retention-days: 14
