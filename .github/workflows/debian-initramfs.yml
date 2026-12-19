@@ -22,24 +22,27 @@ jobs:
       - name: Install rootfs and archive tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends debootstrap qemu-user-static binfmt-support cpio gzip
+          sudo apt-get install -y --no-install-recommends debootstrap qemu-user-static binfmt-support cpio gzip binutils
           sudo update-binfmts --enable qemu-aarch64 || true
+
+      - name: Build Alpine helper rootfs
+        run: |
+          chmod +x scripts/build-alpine-rootfs.sh
+          bash scripts/build-alpine-rootfs.sh
+          mkdir -p "$RUNNER_TEMP/aerix-inputs"
+          cp dist/alpine-aarch64-rootfs.tar.gz "$RUNNER_TEMP/aerix-inputs/alpine-aarch64-rootfs.tar.gz"
 
       - name: Build Debian ARM64 rootfs
         run: |
           chmod +x scripts/build-debian-rootfs.sh
           sudo --preserve-env=RUNNER_TEMP,GITHUB_WORKSPACE bash scripts/build-debian-rootfs.sh
           sudo chown -R "$USER":"$USER" dist
-
-      - name: Build Alpine helper rootfs
-        run: |
-          chmod +x scripts/build-alpine-rootfs.sh
-          bash scripts/build-alpine-rootfs.sh
+          cp dist/debian-trixie-arm64-rootfs.tar.gz "$RUNNER_TEMP/aerix-inputs/debian-trixie-arm64-rootfs.tar.gz"
 
       - name: Build Debian initramfs
         run: |
           chmod +x scripts/build-debian-initramfs.sh
-          bash scripts/build-debian-initramfs.sh dist/debian-trixie-arm64-rootfs.tar.gz dist/alpine-aarch64-rootfs.tar.gz dist
+          bash scripts/build-debian-initramfs.sh "$RUNNER_TEMP/aerix-inputs/debian-trixie-arm64-rootfs.tar.gz" "$RUNNER_TEMP/aerix-inputs/alpine-aarch64-rootfs.tar.gz" dist
 
       - name: Validate initramfs
         run: |
