@@ -1,6 +1,11 @@
 name: AERIX - Debian ARM64 Rootfs Only
 
 on:
+  push:
+    paths:
+      - '.github/workflows/debian-rootfs.yml'
+      - 'scripts/build-debian-rootfs.sh'
+      - 'scripts/validate-rootfs-archive.sh'
   workflow_dispatch:
     inputs:
       suite:
