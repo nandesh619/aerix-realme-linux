@@ -13,8 +13,10 @@ for cmd in tar cpio gzip find; do command -v "$cmd" >/dev/null || { echo "Missin
 
 rm -rf -- "$WORK"
 mkdir -p "$WORK/root" "$WORK/helper" "$OUT_DIR"
-tar -xzf "$DEBIAN_ARCHIVE" -C "$WORK/root"
-tar -xzf "$ALPINE_ARCHIVE" -C "$WORK/helper"
+tar -xzf "$DEBIAN_ARCHIVE" -C "$WORK/root" --exclude="./dev/*" --exclude="dev/*"
+mkdir -p "$WORK/root/dev"
+tar -xzf "$ALPINE_ARCHIVE" -C "$WORK/helper" --exclude="./dev/*" --exclude="dev/*"
+mkdir -p "$WORK/helper/dev"
 
 ROOT="$WORK/root"
 HELPER="$WORK/helper"
