@@ -19,7 +19,11 @@ if grep -Eq '(^/|(^|/)\.\.(/|$))' "$members"; then
   exit 1
 fi
 mkdir "$tmp/rootfs"
-tar -xzf "$archive" -C "$tmp/rootfs"
+# Device nodes are intentionally not needed for archive-content checks. GitHub-hosted
+# runners may prohibit mknod, so omit /dev entries during extraction and recreate
+# only the directory. The archive itself remains unchanged and retains device nodes.
+tar -xzf "$archive" -C "$tmp/rootfs" --exclude="./dev/*" --exclude="dev/*"
+mkdir -p "$tmp/rootfs/dev"
 root="$tmp/rootfs"
 
 if [[ "$kind" == debian ]]; then
