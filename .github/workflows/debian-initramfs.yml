@@ -3,6 +3,8 @@ name: AERIX - Debian ARM64 Initramfs Prototype
 on:
   push:
     paths:
+      - "scripts/build-debian-initramfs.sh"
+      - "scripts/build-debian-rootfs.sh"
       - ".github/workflows/debian-initramfs.yml"
   workflow_dispatch:
 
