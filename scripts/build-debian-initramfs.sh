@@ -34,6 +34,7 @@ printf 'AERIX_DEBIAN_ARM64\n' > "$ROOT/etc/aerix-rootfs"
 mkdir -p "$WORK/initramfs/bin" "$WORK/initramfs/dev" "$WORK/initramfs/proc" "$WORK/initramfs/sys" "$WORK/initramfs/newroot"
 install -m 0755 "$HELPER/bin/busybox" "$WORK/initramfs/bin/busybox"
 ln -s busybox "$WORK/initramfs/bin/sh"
+for applet in cat grep sed head; do ln -s busybox "$WORK/initramfs/bin/$applet"; done
 
 cat > "$WORK/initramfs/init" <<'INIT'
 #!/bin/busybox sh
