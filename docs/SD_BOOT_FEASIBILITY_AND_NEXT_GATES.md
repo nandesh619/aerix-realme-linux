@@ -1,6 +1,6 @@
 # SD Boot feasibility audit and implementation gates
 
-Status: offline source/research review only. No device was accessed and no boot image, partition or bootloader was modified.
+Status: offline source/artifact review plus previously collected read-only Android evidence. No device was accessed during the 2026-12-19 audit; no boot image, partition or bootloader was modified.
 
 ## Executive decision
 
@@ -28,6 +28,56 @@ Current AERIX kernel baseline:
 - Compiler: Android Clang 17.0.2
 
 Do not substitute the older Build 2 ArrowOS kernel as the current baseline.
+
+## Offline kernel and DTB audit — 2026-12-19
+
+Audited kernel artifact:
+- Repository: https://github.com/nandesh619/android_kernel_realme_server
+- Workflow run: 50400562511
+- Artifact: 17272958536 (AERIX-Docker-Kernel-317c62534c1d16e7b785c1dfab4ff1840dc9f402.zip)
+- Kernel source commit: 016e700917a45f63e10f94cc2885e975f52d2f76
+- Kernel release: 4.14.311-g016e700917a4
+
+The artifact archive and its internal SHA256SUMS were checked. The artifact contains Image, Image.gz, Image.gz-dtb, final kernel config, System.map and four DTBs. The concatenated DTB at the end of Image.gz-dtb is byte-for-byte identical to the artifact's dts/mt6768.dtb (SHA256 08b09cab74a8ef4dad3aa3f1e3702e4828aa181e47b2b9c5ba4d25444076f1d1).
+
+### Required built-in kernel options
+
+The final config contains these required early-boot options as built-ins (y):
+- CONFIG_BLK_DEV_INITRD, CONFIG_RD_GZIP
+- CONFIG_DEVTMPFS, CONFIG_DEVTMPFS_MOUNT
+- CONFIG_PROC_FS, CONFIG_SYSFS, CONFIG_TMPFS
+- CONFIG_MMC, CONFIG_MMC_BLOCK, CONFIG_MMC_MTK_PRO
+- CONFIG_EXT4_FS
+- CONFIG_BINFMT_ELF
+- CONFIG_USB_GADGET, CONFIG_USB_F_RNDIS, CONFIG_USB_CONFIGFS_RNDIS
+- CONFIG_NET, CONFIG_UNIX
+
+The kernel System.map also contains MMC block and MediaTek MSDC driver symbols, including mmc_start_host, mmc_add_host and msdc_* functions. This confirms compiled code is present in the artifact; it does not prove the driver successfully probes the tablet's removable slot at Linux boot.
+
+### Candidate DTB versus previously collected live Android DT
+
+The embedded mt6768.dtb contains:
+- /msdc@11230000: MediaTek MSDC, 8-bit bus, non-removable (candidate eMMC host).
+- /msdc@11240000: MediaTek MSDC, 4-bit bus, max-frequency 200 MHz, no-mmc, no-sdio, host_function present, card-detect GPIO property present, status okay (candidate removable SD host).
+
+Previously collected live Android DT evidence for /sys/firmware/devicetree/base/msdc@11240000 reported compatible MediaTek msdc, status okay, 4-bit bus and 200 MHz max frequency. This is a promising node-level match to the embedded candidate DTB. It is not a full live-DT/DTBO comparison: chosen, memory, reserved-memory, pinctrl, GPIO polarity and all overlays still need capture and comparison. Do not treat this partial match as proof the DTB is safe to boot.
+
+### Boot image boundary
+
+The kernel artifact is not an Android boot image. It does not contain a verified Realme Pad boot header, vendor_boot image, LK payload or tested handoff wrapper. Image.gz-dtb being internally consistent does not establish that LK accepts it, that its DTB is selected by the tablet's boot chain, or that a reversible temporary boot method exists.
+
+### Initramfs review
+
+The current Debian initramfs uses a 30-second block-partition scan and identifies the rootfs by the AERIX marker after a read-only ext4 mount with noload. It then remounts the selected partition read-write and uses BusyBox switch_root. This matches the known MBR card, which has no usable GPT PARTUUID.
+
+Static review flags still open:
+- Runtime support for BusyBox mount -o move and switch_root has not been exercised on the target kernel.
+- No fsck or explicit filesystem health gate is run before the writable mount.
+- The marker scan may probe other ext4 partitions; the marker reduces accidental selection but is not a cryptographic identity check.
+- The 30-second scan and MMC enumeration timing have not been tested on the tablet.
+- Emergency-shell access and USB RNDIS are not proven in this initramfs boot context.
+
+The initramfs/rootfs artifact is therefore still an offline prototype, not a device-ready image.
 
 ## Evidence matrix
 
@@ -96,7 +146,7 @@ Do not publish NVRAM/NVDATA contents or secrets.
 3. Compare compiled base DTB plus candidate overlay against live Android device tree.
 4. Audit memory and reserved-memory handoff from LK; never infer memory layout from total RAM alone.
 5. Inspect actual Android boot image header and vendor boot layout without modifying them.
-6. Build an initramfs prototype that waits for a specific SD PARTUUID, verifies filesystem, mounts read-only for first tests and exposes emergency diagnostics.
+6. Audit the existing marker-based MBR-compatible initramfs; before device boot, add a tested filesystem health gate and verify BusyBox mount-move/switch_root behavior, MMC enumeration timing and emergency-shell access. A PARTUUID is not available on the currently inspected MBR card.
 7. Keep Android fallback explicit and tested. Do not claim missing SD or mount failure automatically returns to Android unless the boot chain supports it.
 
 ## Gate C — first boot proof
@@ -126,4 +176,4 @@ Docker 25.0.5 running on Android with host networking is useful evidence, but do
 
 ## Current next action
 
-The remaining hardware-dependent blocker is Gate A. Continue offline by preparing a read-only capture checklist and auditing existing kernel/DT artifacts. Debian and Alpine remain alternative rootfs tracks. No new kernel build, U-Boot port, partitioning or flashing is justified yet.
+The offline audit confirms the kernel artifact has the required built-in MMC/MediaTek MSDC, ext4, initramfs, devtmpfs and USB RNDIS options. Its embedded mt6768.dtb contains an enabled 4-bit MSDC node at 0x11240000 that partially matches the previously captured live Android node. The remaining blockers are the full live DT/DTBO and memory comparison, LK/boot-image format and reversible boot-path proof, plus initramfs runtime validation. Gate A still requires a fresh read-only capture from the tablet. Debian and Alpine remain alternative rootfs tracks. No new kernel build, U-Boot port, partitioning or flashing is justified yet.
