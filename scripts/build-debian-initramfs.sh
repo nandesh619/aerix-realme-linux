@@ -23,6 +23,10 @@ done
 grep -q '^ID=debian' "$ROOT/etc/os-release" || { echo "Input is not a Debian rootfs" >&2; exit 1; }
 if [[ ! -e "$ROOT/usr/sbin/init" ]]; then ln -s ../lib/systemd/systemd "$ROOT/usr/sbin/init"; fi
 printf 'AERIX_DEBIAN_ARM64\n' > "$ROOT/etc/aerix-rootfs"
+# Publish the exact rootfs paired with this initramfs; the marker must exist on the SD root.
+PACKED_ROOTFS="$OUT_DIR/debian-trixie-arm64-rootfs-aerix.tar.gz"
+tar --numeric-owner --xattrs --acls -czf "$PACKED_ROOTFS" -C "$ROOT" .
+(cd "$OUT_DIR" && sha256sum "$(basename "$PACKED_ROOTFS")" > "$(basename "$PACKED_ROOTFS").sha256")
 mkdir -p "$WORK/initramfs/bin" "$WORK/initramfs/dev" "$WORK/initramfs/proc" "$WORK/initramfs/sys" "$WORK/initramfs/newroot"
 install -m 0755 "$ROOT/bin/busybox" "$WORK/initramfs/bin/busybox"
 ln -s busybox "$WORK/initramfs/bin/sh"
@@ -71,9 +75,9 @@ done
 [ -x /newroot/usr/lib/systemd/systemd ] || fail "Debian systemd missing or not executable"
 [ -x /newroot/usr/sbin/init ] || fail "Debian init entry point missing"
 mkdir -p /newroot/dev /newroot/proc /newroot/sys /newroot/run
-"$BB" mount --move /dev /newroot/dev || fail "cannot move /dev"
-"$BB" mount --move /proc /newroot/proc || fail "cannot move /proc"
-"$BB" mount --move /sys /newroot/sys || fail "cannot move /sys"
+"$BB" mount -o move /dev /newroot/dev || fail "cannot move /dev"
+"$BB" mount -o move /proc /newroot/proc || fail "cannot move /proc"
+"$BB" mount -o move /sys /newroot/sys || fail "cannot move /sys"
 exec "$BB" switch_root /newroot /sbin/init
 fail "switch_root returned"
 INIT
