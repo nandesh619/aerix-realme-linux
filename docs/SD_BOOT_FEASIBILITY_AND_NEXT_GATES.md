@@ -177,3 +177,53 @@ Docker 25.0.5 running on Android with host networking is useful evidence, but do
 ## Current next action
 
 The offline audit confirms the kernel artifact has the required built-in MMC/MediaTek MSDC, ext4, initramfs, devtmpfs and USB RNDIS options. Its embedded mt6768.dtb contains an enabled 4-bit MSDC node at 0x11240000 that partially matches the previously captured live Android node. The remaining blockers are the full live DT/DTBO and memory comparison, LK/boot-image format and reversible boot-path proof, plus initramfs runtime validation. Gate A still requires a fresh read-only capture from the tablet. Debian and Alpine remain alternative rootfs tracks. No new kernel build, U-Boot port, partitioning or flashing is justified yet.
+
+
+## Gate B follow-up — live DT identity and overlay audit — 2026-12-19
+
+A fresh read-only Gate A capture was supplied after the earlier offline audit. It identifies the tablet as Realme Pad LTE RMP2102 / Android 13. The live tree reports:
+
+- root model: `MT8786V/CA`
+- root compatible: `mediatek,MT6768`
+- live `/msdc@11230000`: enabled, 8-bit
+- live `/msdc@11240000`: enabled, 4-bit, 200 MHz, `host_function = 1`
+- the two controllers are bound to the live platform devices `11230000.msdc` and `11240000.msdc`; MMC hosts `mmc0` and `mmc1` are present and the SD card appears as `mmcblk1`.
+
+The running kernel reported by the tablet is `4.14.311-g5b8071237781`, whereas the candidate artifact audited above is `4.14.311-g016e700917a4`. They are not the same kernel build. Do not treat the current Android driver's successful SD detection as runtime proof for the candidate artifact.
+
+### Candidate artifact build configuration and DT layering
+
+The candidate artifact's `final.config` sets:
+
+- `CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE=y`
+- `CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE=y`
+- appended DTB names: `mediatek/mt6768`, `mediatek/oppo8786`, `mediatek/oppo8786_wlan`, `mediatek/oppo8786_21697`
+- DTBO names: `mediatek/oppo8786`, `mediatek/oppo8786_wlan`, `mediatek/oppo8786_21697`
+
+The artifact's `dts/mt6768.dtb` is the generic MT6768 base (its root model string is `MT6768`, and compatible is `mediatek,MT6768`). The tablet's live root model string is `MT8786V/CA`, although its compatible is also `mediatek,MT6768`. This is a material identity difference that the earlier MSDC-node-only comparison did not expose. It may be explained by the board-specific DT overlay or by a different active base DTB, but the available capture does not establish which. The bootargs expose `androidboot.dtb_idx=0` and `androidboot.dtbo_idx=0`; these indices alone do not identify the exact selected blobs or prove that the artifact's overlay order matches the device's DTBO partition.
+
+The source `cust_mt6768_msdc.dtsi` defines:
+- `msdc0`: 8-bit eMMC, non-removable, no SD/SDIO.
+- `msdc1`: 4-bit SD, no MMC/SDIO, `host_function = MSDC_SD`, `cd-gpios = <&pio 18 0>`, and VMMC/VQMMC regulator and clock references.
+- separate MSDC1 default/SDR50/SDR104/DDR50 pinctrl states.
+
+This source is consistent with the observed controller roles and the candidate DTB's basic MSDC layout. However, the live capture did not provide a byte-for-byte extracted active DTB/DTBO pair or enough decoded properties to compare the entire MSDC1 node, GPIO polarity, pinctrl groups, regulators, clocks and interrupt wiring. The controller-level match remains partial, not a full compatibility pass.
+
+### Memory and boot-chain result
+
+The live capture shows about 2.86 GiB reported by Linux and lists reserved-memory regions including SCP, modem/CCCI, framebuffer, pstore and other vendor carveouts. That is not enough to validate a candidate handoff: the exact live `/memory/reg`, every reserved-memory `reg`/size/no-map property, chosen bootargs and the LK-provided memory map must be compared against the candidate base DTB plus the exact selected overlays. Do not reconstruct these from MemTotal.
+
+The capture also confirms that boot, vendor_boot, dtbo, lk and lk2 partitions exist, and bootargs report DTB/DTBO indices 0. It does not establish the Android boot header version, vendor_boot table contents, image offsets, LK accepted payload format, AVB/signature requirements, or a non-persistent boot command. No stock boot/vendor_boot/dtbo image was copied and hashed in this capture.
+
+### Gate B decision after the new evidence
+
+**Gate B remains blocked / incomplete.** Positive evidence: the candidate has built-in early-boot MMC/SD, ext4, initramfs, devtmpfs and USB RNDIS support; the candidate DTB has the expected controller addresses; the live device binds both MSDC controllers and detects its SD card; and the source describes the SD host as MSDC1 with GPIO 18 card detect.
+
+Blocking evidence:
+1. Candidate kernel release differs from the currently running tablet kernel.
+2. Candidate generic base model `MT6768` differs from the live root model `MT8786V/CA`; exact base/overlay selection is unresolved.
+3. Full live DTB plus selected DTBO comparison, especially memory/reserved-memory, pinctrl, GPIO, regulators, clocks and interrupts, is not complete.
+4. LK/boot/vendor_boot image format, AVB expectations and reversible non-persistent boot method are not established.
+5. Initramfs runtime behaviour remains untested on the candidate kernel.
+
+**Next work:** obtain read-only copies and hashes of the active stock DTB/DTBO and boot/vendor_boot metadata using a narrowly scoped capture; decode them offline and compare against the exact candidate base and overlays. Do not dump NVRAM/NVDATA. Do not flash, write partitions, replace LK, or start a U-Boot port based on the present evidence.
