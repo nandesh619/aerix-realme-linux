@@ -36,12 +36,16 @@ jobs:
 
       - name: Validate initramfs archive and script
         run: |
+          set -euo pipefail
           gzip -t dist/aerix-alpine-initramfs.cpio.gz
-          set -o pipefail
-          gzip -dc dist/aerix-alpine-initramfs.cpio.gz | cpio -it | grep -Fx './init'
-          gzip -dc dist/aerix-alpine-initramfs.cpio.gz | cpio -i --to-stdout ./init > /tmp/aerix-init
-          sh -n /tmp/aerix-init
-          test -s dist/aerix-alpine-initramfs.cpio.gz
+          mkdir -p /tmp/aerix-initramfs-check
+          (
+            cd /tmp/aerix-initramfs-check
+            gzip -dc "$GITHUB_WORKSPACE/dist/aerix-alpine-initramfs.cpio.gz" | cpio -idm --no-absolute-filenames
+          )
+          test -s /tmp/aerix-initramfs-check/init
+          test -x /tmp/aerix-initramfs-check/init
+          sh -n /tmp/aerix-initramfs-check/init
           (cd dist && sha256sum -c aerix-alpine-initramfs.cpio.gz.sha256)
 
       - name: Upload prototype artifact
