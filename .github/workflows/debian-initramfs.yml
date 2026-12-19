@@ -62,3 +62,5 @@ jobs:
             dist/aerix-debian-initramfs.cpio.gz.sha256
             dist/debian-initramfs-manifest.txt
           retention-days: 14
+
+# Workflow entrypoint on main; implementation is checked out from integration/aerix-sdboot.
