@@ -1,0 +1,68 @@
+name: AERIX - Debian ARM64 Initramfs Prototype
+
+on:
+  push:
+    paths:
+      - "scripts/build-debian-initramfs.sh"
+      - "scripts/build-debian-rootfs.sh"
+      - "scripts/build-alpine-rootfs.sh"
+      - ".github/workflows/debian-initramfs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: integration/aerix-sdboot
+
+      - name: Install rootfs and archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debootstrap qemu-user-static binfmt-support cpio gzip
+          sudo update-binfmts --enable qemu-aarch64 || true
+
+      - name: Build Debian ARM64 rootfs
+        run: |
+          chmod +x scripts/build-debian-rootfs.sh
+          sudo --preserve-env=RUNNER_TEMP,GITHUB_WORKSPACE bash scripts/build-debian-rootfs.sh
+          sudo chown -R "$USER":"$USER" dist
+
+      - name: Build Alpine helper rootfs
+        run: |
+          chmod +x scripts/build-alpine-rootfs.sh
+          bash scripts/build-alpine-rootfs.sh
+
+      - name: Build Debian initramfs
+        run: |
+          chmod +x scripts/build-debian-initramfs.sh
+          bash scripts/build-debian-initramfs.sh dist/debian-trixie-arm64-rootfs.tar.gz dist/alpine-aarch64-rootfs.tar.gz dist
+
+      - name: Validate initramfs
+        run: |
+          set -euo pipefail
+          gzip -t dist/aerix-debian-initramfs.cpio.gz
+          mkdir -p /tmp/aerix-debian-initramfs-check
+          (cd /tmp/aerix-debian-initramfs-check && gzip -dc "$GITHUB_WORKSPACE/dist/aerix-debian-initramfs.cpio.gz" | cpio -idm --no-absolute-filenames)
+          test -s /tmp/aerix-debian-initramfs-check/init
+          test -x /tmp/aerix-debian-initramfs-check/init
+          test -x /tmp/aerix-debian-initramfs-check/bin/busybox
+          sh -n /tmp/aerix-debian-initramfs-check/init
+          grep -q 'AERIX_DEBIAN_ARM64' scripts/build-debian-initramfs.sh
+          (cd dist && sha256sum -c aerix-debian-initramfs.cpio.gz.sha256)
+
+      - name: Upload Debian initramfs prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: aerix-debian-arm64-initramfs-prototype
+          path: |
+            dist/aerix-debian-initramfs.cpio.gz
+            dist/aerix-debian-initramfs.cpio.gz.sha256
+            dist/debian-initramfs-manifest.txt
+          retention-days: 14
