@@ -52,7 +52,7 @@ while [ "$COUNT" -lt "$WAIT_SECONDS" ] && [ -z "$ROOT_DEV" ]; do
     NAME="${UEVENT%/uevent}"; NAME="${NAME##*/}"
     DEV="/dev/$NAME"
     [ -b "$DEV" ] || continue
-    if "$BB" mount -t ext4 -o ro "$DEV" /newroot 2>/dev/null; then
+    if "$BB" mount -t ext4 -o ro,noload "$DEV" /newroot 2>/dev/null; then
       if [ -f /newroot/etc/aerix-rootfs ] && grep -qx 'AERIX_DEBIAN_ARM64' /newroot/etc/aerix-rootfs; then
         ROOT_DEV="$DEV"
         break
@@ -65,10 +65,12 @@ while [ "$COUNT" -lt "$WAIT_SECONDS" ] && [ -z "$ROOT_DEV" ]; do
   COUNT=$((COUNT + 1))
 done
 [ -n "$ROOT_DEV" ] || fail "no ext4 partition with AERIX_DEBIAN_ARM64 marker found after ${WAIT_SECONDS}s"
+# The identification mount used ro,noload to avoid journal replay on candidates.
+"$BB" umount /newroot || fail "cannot release read-only rootfs identification mount"
+"$BB" mount -t ext4 -o rw "$ROOT_DEV" /newroot || fail "cannot mount validated AERIX rootfs writable"
 [ -x /newroot/usr/lib/systemd/systemd ] || fail "Debian systemd missing or not executable"
 [ -x /newroot/usr/sbin/init ] || fail "Debian init entry point missing"
 mkdir -p /newroot/dev /newroot/proc /newroot/sys /newroot/run
-"$BB" mount -o remount,rw /newroot || fail "validated rootfs cannot be remounted writable"
 "$BB" mount --move /dev /newroot/dev || fail "cannot move /dev"
 "$BB" mount --move /proc /newroot/proc || fail "cannot move /proc"
 "$BB" mount --move /sys /newroot/sys || fail "cannot move /sys"
