@@ -37,10 +37,10 @@ jobs:
       - name: Validate initramfs archive and script
         run: |
           gzip -t dist/aerix-alpine-initramfs.cpio.gz
+          set -o pipefail
           gzip -dc dist/aerix-alpine-initramfs.cpio.gz | cpio -it | grep -Fx './init'
           gzip -dc dist/aerix-alpine-initramfs.cpio.gz | cpio -i --to-stdout ./init > /tmp/aerix-init
           sh -n /tmp/aerix-init
-          grep -Fq 'aerix.root=<PARTUUID>' dist/alpine-initramfs-manifest.txt || true
           test -s dist/aerix-alpine-initramfs.cpio.gz
           (cd dist && sha256sum -c aerix-alpine-initramfs.cpio.gz.sha256)
 
