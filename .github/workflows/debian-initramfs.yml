@@ -52,7 +52,7 @@ jobs:
           test -x /tmp/aerix-rootfs-check/sbin/init
           readelf -h /tmp/aerix-rootfs-check/usr/lib/systemd/systemd | grep -q 'AArch64'
           readelf -l /tmp/aerix-rootfs-check/usr/lib/systemd/systemd | grep -q 'INTERP'
-          ! readelf -l /tmp/aerix-initramfs-check/bin/busybox | grep -q 'INTERP'
+          ! readelf -l /tmp/aerix-debian-initramfs-check/bin/busybox | grep -q 'INTERP'
       - name: Upload Debian initramfs prototype
         uses: actions/upload-artifact@v4
         with:
