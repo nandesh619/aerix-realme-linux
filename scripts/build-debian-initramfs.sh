@@ -16,7 +16,7 @@ if readelf -l "$ROOT/bin/busybox" | grep -q "INTERP"; then
   echo "Debian BusyBox is dynamically linked; refusing to build an incomplete initramfs." >&2
   exit 1
 fi
-for applet in cat grep sed head mkdir mount umount switch_root sleep; do
+for applet in cat grep sed head mkdir mount umount switch_root sleep ln ip telnetd udhcpd touch; do
   "$ROOT/bin/busybox" --list | grep -qx "$applet" || { echo "Static BusyBox is missing required applet: $applet" >&2; exit 1; }
 done
 [[ -x "$ROOT/usr/lib/systemd/systemd" ]] || { echo "Debian rootfs has no ARM64 systemd binary" >&2; exit 1; }
@@ -27,24 +27,72 @@ printf 'AERIX_DEBIAN_ARM64\n' > "$ROOT/etc/aerix-rootfs"
 PACKED_ROOTFS="$OUT_DIR/debian-trixie-arm64-rootfs-aerix.tar.gz"
 tar --numeric-owner --xattrs --acls -czf "$PACKED_ROOTFS" -C "$ROOT" .
 (cd "$OUT_DIR" && sha256sum "$(basename "$PACKED_ROOTFS")" > "$(basename "$PACKED_ROOTFS").sha256")
-mkdir -p "$WORK/initramfs/bin" "$WORK/initramfs/dev" "$WORK/initramfs/proc" "$WORK/initramfs/sys" "$WORK/initramfs/newroot"
+mkdir -p "$WORK/initramfs/bin" "$WORK/initramfs/dev" "$WORK/initramfs/proc" "$WORK/initramfs/sys" "$WORK/initramfs/newroot" "$WORK/initramfs/tmp" "$WORK/initramfs/config"
 install -m 0755 "$ROOT/bin/busybox" "$WORK/initramfs/bin/busybox"
 ln -s busybox "$WORK/initramfs/bin/sh"
-for applet in cat grep sed head mkdir; do ln -s busybox "$WORK/initramfs/bin/$applet"; done
+for applet in cat grep sed head mkdir ln ip telnetd udhcpd touch mount umount sleep; do ln -s busybox "$WORK/initramfs/bin/$applet"; done
 cat > "$WORK/initramfs/init" <<'INIT'
 #!/bin/busybox sh
 BB=/bin/busybox
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
+log() {
+  echo "AERIX: $*" >>/tmp/init.log
+  echo "AERIX: $*" >/dev/kmsg 2>/dev/null
+}
 fail() {
-  echo "AERIX Debian initramfs: ERROR: $*" >/dev/console 2>/dev/null || echo "AERIX Debian initramfs: ERROR: $*"
-  echo "Emergency shell. No automatic reboot or Android fallback is assumed."
-  exec "$BB" sh
+  log "ERROR: $*"
+  # Stay alive so the USB shell remains usable; PID 1 must never exit.
+  while true; do "$BB" sleep 60; done
+}
+usb_debug() {
+  "$BB" mount -t configfs none /config || { log "no configfs"; return 1; }
+  G=/config/usb_gadget/aerix
+  mkdir -p $G/strings/0x409 $G/configs/c.1 $G/functions/rndis.usb0 || { log "cannot create gadget"; return 1; }
+  echo 0x1d6b >$G/idVendor
+  echo 0x0104 >$G/idProduct
+  echo AERIX >$G/strings/0x409/manufacturer
+  echo "AERIX debug" >$G/strings/0x409/product
+  # Microsoft OS descriptors let Windows pick its RNDIS driver.
+  echo 1 >$G/os_desc/use
+  echo 0xcd >$G/os_desc/b_vendor_code
+  echo MSFT100 >$G/os_desc/qw_sign
+  echo RNDIS >$G/functions/rndis.usb0/os_desc/interface.rndis/compatible_id
+  echo 5162001 >$G/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id
+  "$BB" ln -s $G/functions/rndis.usb0 $G/configs/c.1/
+  "$BB" ln -s $G/configs/c.1 $G/os_desc/
+  UDC=""; N=0
+  while [ $N -lt 15 ]; do
+    for U in /sys/class/udc/*; do [ -e "$U" ] && UDC="${U##*/}"; done
+    [ -n "$UDC" ] && break
+    "$BB" sleep 1; N=$((N + 1))
+  done
+  [ -n "$UDC" ] || { log "no USB device controller"; return 1; }
+  echo "$UDC" >$G/UDC || { log "cannot bind $UDC"; return 1; }
+  "$BB" sleep 2
+  IF=""
+  for I in usb0 rndis0; do [ -e /sys/class/net/$I ] && { IF=$I; break; }; done
+  [ -n "$IF" ] || { log "no USB network interface"; return 1; }
+  "$BB" ip addr add 192.168.7.2/24 dev $IF
+  "$BB" ip link set $IF up
+  printf 'start 192.168.7.10\nend 192.168.7.20\ninterface %s\nlease_file /tmp/leases\noption subnet 255.255.255.0\n' "$IF" >/tmp/udhcpd.conf
+  : >/tmp/leases
+  "$BB" udhcpd /tmp/udhcpd.conf
+  "$BB" telnetd -b 192.168.7.2 -l /bin/sh
+  log "telnet ready on 192.168.7.2"
 }
 mkdir -p /dev /proc /sys /newroot
 "$BB" mount -t devtmpfs devtmpfs /dev 2>/dev/null || fail "cannot mount devtmpfs"
 "$BB" mount -t proc proc /proc 2>/dev/null || fail "cannot mount proc"
 "$BB" mount -t sysfs sysfs /sys 2>/dev/null || fail "cannot mount sysfs"
+mkdir -p /dev/pts
+"$BB" mount -t devpts devpts /dev/pts || log "cannot mount devpts"
+if usb_debug; then
+  # Debug build: wait here until you run "touch /tmp/continue" over telnet.
+  while [ ! -e /tmp/continue ]; do "$BB" sleep 1; done
+else
+  log "USB debug unavailable; continuing boot"
+fi
 # This tablet's card uses MBR, so it has no GPT PARTUUID. Identify root by marker.
 ROOT_DEV=""
 WAIT_SECONDS=30
